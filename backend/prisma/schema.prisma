@@ -1,4 +1,4 @@
-// Esquema de datos de RiskDesk (PostgreSQL).
+// RiskDesk data schema (PostgreSQL).
 generator client {
   provider = "prisma-client-js"
 }
@@ -84,7 +84,6 @@ enum DetectorType {
   SanctionsScreening
   SelfExclusionBreach
   LossChasing
-  AiPatternAnalysis
 }
 
 enum WatchlistCategory {
@@ -97,7 +96,6 @@ enum AuditKind {
   AlertAssigned
   AlertStatusChanged
   AlertCommented
-  AiAnalysisCompleted
   PlayerActionApplied
   DetectorUpdated
   WatchlistChanged
@@ -105,16 +103,9 @@ enum AuditKind {
   ApiKeyRotated
 }
 
-enum AiStatus {
-  NotRequested
-  Pending
-  Completed
-  Failed
-}
-
 // ---------------------------------------------------------------- Modelos
 
-/// Casino cliente (tenant). Todo cuelga de él.
+/// Client casino (tenant). Everything hangs from it.
 model Operator {
   id           String   @id @default(uuid(7)) @db.Uuid
   name         String   @db.VarChar(100)
@@ -134,7 +125,7 @@ model Operator {
   @@map("operators")
 }
 
-/// Miembro del equipo del operador (Admin o Analyst).
+/// Member of the operator's team (Admin or Analyst).
 model User {
   id           String   @id @default(uuid(7)) @db.Uuid
   operatorId   String   @map("operator_id") @db.Uuid
@@ -168,7 +159,7 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
-/// Jugador del casino con su estado de riesgo y compliance.
+/// Casino player with their risk and compliance state.
 model Player {
   id                String       @id @default(uuid(7)) @db.Uuid
   operatorId        String       @map("operator_id") @db.Uuid
@@ -197,7 +188,7 @@ model Player {
   @@map("players")
 }
 
-/// Identificador visto en un jugador. Compartirlo con otro jugador los vincula.
+/// Identifier seen on a player. Sharing it with another player links them.
 model PlayerIdentifier {
   id          String         @id @default(uuid(7)) @db.Uuid
   operatorId  String         @map("operator_id") @db.Uuid
@@ -215,7 +206,7 @@ model PlayerIdentifier {
   @@map("player_identifiers")
 }
 
-/// Evento enviado por el casino. externalEventId garantiza la idempotencia.
+/// Event sent by the casino. externalEventId guarantees idempotency.
 model CasinoEvent {
   id                 String    @id @default(uuid(7)) @db.Uuid
   operatorId         String    @map("operator_id") @db.Uuid
@@ -242,7 +233,7 @@ model CasinoEvent {
   @@map("events")
 }
 
-/// Alerta investigable con su máquina de estados, asignación, SLA, evidencia y análisis de IA.
+/// Investigable alert with its state machine, assignment, SLA and evidence.
 model Alert {
   id           String          @id @default(uuid(7)) @db.Uuid
   operatorId   String          @map("operator_id") @db.Uuid
@@ -260,12 +251,8 @@ model Alert {
   createdAt    DateTime        @default(now()) @map("created_at")
   updatedAt    DateTime        @updatedAt @map("updated_at")
   closedAt     DateTime?       @map("closed_at")
-  /// Concurrencia optimista: cada cambio incrementa la versión
+  /// Optimistic concurrency: every change increments the version
   version      Int             @default(0)
-  aiStatus     AiStatus        @default(NotRequested) @map("ai_status")
-  aiRiskScore  Int?            @map("ai_risk_score")
-  aiAnalysis   Json?           @map("ai_analysis")
-  aiAnalyzedAt DateTime?       @map("ai_analyzed_at")
 
   operator   Operator @relation(fields: [operatorId], references: [id], onDelete: Cascade)
   player     Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
@@ -276,7 +263,7 @@ model Alert {
   @@map("alerts")
 }
 
-/// Configuración de cada detector por operador.
+/// Configuration of each detector per operator.
 model DetectorSetting {
   id            String       @id @default(uuid(7)) @db.Uuid
   operatorId    String       @map("operator_id") @db.Uuid
@@ -285,7 +272,7 @@ model DetectorSetting {
   severity      Severity
   riskPoints    Int          @map("risk_points")
   cooldownHours Int          @map("cooldown_hours")
-  /// Parámetros numéricos: {"windowDays":7,"threshold":2000}
+  /// Numeric parameters: {"windowDays":7,"threshold":2000}
   parameters    Json         @default("{}")
 
   operator Operator @relation(fields: [operatorId], references: [id], onDelete: Cascade)
@@ -294,7 +281,7 @@ model DetectorSetting {
   @@map("detector_settings")
 }
 
-/// Persona sancionada o PEP contra la que se criban los registros.
+/// Sanctioned person or PEP that registrations are screened against.
 model WatchlistEntry {
   id             String            @id @default(uuid(7)) @db.Uuid
   operatorId     String            @map("operator_id") @db.Uuid
@@ -311,7 +298,7 @@ model WatchlistEntry {
   @@map("watchlist")
 }
 
-/// Entrada del registro de auditoría, encadenada por hash con la anterior del mismo operador.
+/// Audit log entry, hash-chained to the previous one of the same operator.
 model AuditEntry {
   id           Int       @id @default(autoincrement())
   operatorId   String    @map("operator_id") @db.Uuid
