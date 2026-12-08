@@ -1,7 +1,3 @@
-// What it is: the domain enumerations as constant arrays + string union types.
-// Connection: they match the enums in schema.prisma (Prisma accepts these strings as-is),
-// the zod schemas of the requests and the frontend types. A single vocabulary.
-
 export const USER_ROLES = ['Admin', 'Analyst'] as const
 export type UserRole = (typeof USER_ROLES)[number]
 
@@ -19,7 +15,7 @@ export type EventType = (typeof EVENT_TYPES)[number]
 export const ALERT_CATEGORIES = ['Fraud', 'Aml', 'Compliance', 'ResponsibleGambling'] as const
 export type AlertCategory = (typeof ALERT_CATEGORIES)[number]
 
-/** Ordered from least to most severe (same as the PostgreSQL ENUM). */
+/** Order matters: it matches the PostgreSQL enum. */
 export const SEVERITIES = ['Low', 'Medium', 'High', 'Critical'] as const
 export type Severity = (typeof SEVERITIES)[number]
 
@@ -86,5 +82,7 @@ export type AuditKind = (typeof AUDIT_KINDS)[number]
 export const BULK_ACTIONS = ['AssignToMe', 'Escalate', 'Close'] as const
 export type BulkAction = (typeof BULK_ACTIONS)[number]
 
-/** Severity as a number for comparison (Low=0 ... Critical=3). */
 export const severityRank = (s: Severity) => SEVERITIES.indexOf(s)
+
+export const AI_VERDICTS = ['LikelyFraud', 'LikelyLegit', 'Uncertain'] as const
+export type AiVerdict = (typeof AI_VERDICTS)[number]

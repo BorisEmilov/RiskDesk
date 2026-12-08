@@ -1,4 +1,3 @@
-// RiskDesk data schema (PostgreSQL).
 generator client {
   provider = "prisma-client-js"
 }
@@ -7,8 +6,6 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
-
-// ---------------------------------------------------------------- Enums
 
 enum UserRole {
   Admin
@@ -101,11 +98,15 @@ enum AuditKind {
   WatchlistChanged
   UserChanged
   ApiKeyRotated
+  AiAnalysisCompleted
 }
 
-// ---------------------------------------------------------------- Modelos
+enum AiVerdict {
+  LikelyFraud
+  LikelyLegit
+  Uncertain
+}
 
-/// Client casino (tenant). Everything hangs from it.
 model Operator {
   id           String   @id @default(uuid(7)) @db.Uuid
   name         String   @db.VarChar(100)
@@ -125,7 +126,6 @@ model Operator {
   @@map("operators")
 }
 
-/// Member of the operator's team (Admin or Analyst).
 model User {
   id           String   @id @default(uuid(7)) @db.Uuid
   operatorId   String   @map("operator_id") @db.Uuid
@@ -159,7 +159,6 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
-/// Casino player with their risk and compliance state.
 model Player {
   id                String       @id @default(uuid(7)) @db.Uuid
   operatorId        String       @map("operator_id") @db.Uuid
@@ -188,7 +187,6 @@ model Player {
   @@map("players")
 }
 
-/// Identifier seen on a player. Sharing it with another player links them.
 model PlayerIdentifier {
   id          String         @id @default(uuid(7)) @db.Uuid
   operatorId  String         @map("operator_id") @db.Uuid
@@ -206,7 +204,6 @@ model PlayerIdentifier {
   @@map("player_identifiers")
 }
 
-/// Event sent by the casino. externalEventId guarantees idempotency.
 model CasinoEvent {
   id                 String    @id @default(uuid(7)) @db.Uuid
   operatorId         String    @map("operator_id") @db.Uuid
@@ -233,7 +230,6 @@ model CasinoEvent {
   @@map("events")
 }
 
-/// Investigable alert with its state machine, assignment, SLA and evidence.
 model Alert {
   id           String          @id @default(uuid(7)) @db.Uuid
   operatorId   String          @map("operator_id") @db.Uuid
@@ -251,8 +247,10 @@ model Alert {
   createdAt    DateTime        @default(now()) @map("created_at")
   updatedAt    DateTime        @updatedAt @map("updated_at")
   closedAt     DateTime?       @map("closed_at")
-  /// Optimistic concurrency: every change increments the version
   version      Int             @default(0)
+
+  aiAnalyses AiAnalysis[]
+  embedding AlertEmbedding?
 
   operator   Operator @relation(fields: [operatorId], references: [id], onDelete: Cascade)
   player     Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
@@ -263,7 +261,6 @@ model Alert {
   @@map("alerts")
 }
 
-/// Configuration of each detector per operator.
 model DetectorSetting {
   id            String       @id @default(uuid(7)) @db.Uuid
   operatorId    String       @map("operator_id") @db.Uuid
@@ -272,7 +269,6 @@ model DetectorSetting {
   severity      Severity
   riskPoints    Int          @map("risk_points")
   cooldownHours Int          @map("cooldown_hours")
-  /// Numeric parameters: {"windowDays":7,"threshold":2000}
   parameters    Json         @default("{}")
 
   operator Operator @relation(fields: [operatorId], references: [id], onDelete: Cascade)
@@ -281,7 +277,6 @@ model DetectorSetting {
   @@map("detector_settings")
 }
 
-/// Sanctioned person or PEP that registrations are screened against.
 model WatchlistEntry {
   id             String            @id @default(uuid(7)) @db.Uuid
   operatorId     String            @map("operator_id") @db.Uuid
@@ -298,7 +293,6 @@ model WatchlistEntry {
   @@map("watchlist")
 }
 
-/// Audit log entry, hash-chained to the previous one of the same operator.
 model AuditEntry {
   id           Int       @id @default(autoincrement())
   operatorId   String    @map("operator_id") @db.Uuid
@@ -318,4 +312,49 @@ model AuditEntry {
   @@index([alertId])
   @@index([playerId])
   @@map("audit_log")
+}
+
+model AiAnalysis {
+  id String @id @default(uuid(7)) @db.Uuid
+  operatorId String @map("operator_id") @db.Uuid
+  alertId String @map("alert_id") @db.Uuid
+  verdict AiVerdict
+  confidence Int
+  summary String @db.Text
+  reasons Json @default("[]")
+  recommendedActions Json @default("[]") @map("recommended_actions")
+  similarAlertIds Json @default("[]") @map("similar_alert_ids")
+  model String @db.VarChar(60)
+  inputTokens Int @map("input_tokens")
+  outputTokens Int @map("output_tokens")
+  createdAt DateTime @default(now()) @map("created_at")
+  alert Alert @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  @@index([alertId, createdAt])
+  @@index([operatorId, createdAt])
+  @@map("ai_analyses")
+}
+
+model AlertEmbedding {
+  alertId String @id @map("alert_id") @db.Uuid
+  operatorId String @map("operator_id") @db.Uuid
+  content String @db.Text
+  embedding Unsupported("vector(384)")
+  updatedAt DateTime @default(now()) @map("updated_at")
+  alert Alert @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  @@index([operatorId])
+  // HNSW index (vector_cosine_ops) created in the migration SQL
+  @@index([embedding], map: "alert_embeddings_hnsw")
+  @@map("alert_embeddings")
+}
+
+model KnowledgeChunk {
+  id String @id @default(uuid(7)) @db.Uuid
+  source String @db.VarChar(200)
+  chunkIndex Int @map("chunk_index")
+  content String @db.Text
+  embedding Unsupported("vector(384)")
+  @@unique([source, chunkIndex])
+  // HNSW index (vector_cosine_ops) created in the migration SQL
+  @@index([embedding], map: "knowledge_chunks_hnsw")
+  @@map("knowledge_chunks")
 }

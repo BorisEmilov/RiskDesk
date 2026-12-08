@@ -1,5 +1,3 @@
-// What it is: the session endpoints. Manages the HttpOnly refresh token cookie.
-// Connection: AuthService does the work; app.ts mounts this router at /api/auth.
 import { type CookieOptions, type Request, type Response, Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { parse } from '../../common/validation.js'
@@ -15,7 +13,6 @@ export class AuthController {
   ) {}
 
   router(): Router {
-    // 10 attempts per minute and IP on login and register: slows down credential stuffing
     const limiter = rateLimit({
       windowMs: 60_000,
       limit: 10,
@@ -39,7 +36,6 @@ export class AuthController {
     const input = parse(RegisterSchema, req.body)
     const result = await this.auth.register(input)
     this.setCookie(res, result)
-    // The API key is shown ONCE: we only store its hash
     res.status(201).json({ ...result.response, apiKey: result.apiKey })
   }
 
@@ -76,10 +72,10 @@ export class AuthController {
 
   private options(expires?: Date): CookieOptions {
     return {
-      httpOnly: true, // not accessible to JavaScript: protects against XSS
-      secure: this.secureCookies, // HTTPS only in production
-      sameSite: 'strict', // not sent from other sites: protects against CSRF
-      path: '/api/auth', // the browser only sends it to the session endpoints
+      httpOnly: true,
+      secure: this.secureCookies,
+      sameSite: 'strict',
+      path: '/api/auth',
       ...(expires ? { expires } : {}),
     }
   }

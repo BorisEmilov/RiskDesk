@@ -1,5 +1,3 @@
-// What it is: the alert desk contracts (DTOs) and the conversion from Prisma rows.
-// Connection: AlertService and AlertsController return these objects; the frontend types them in types.ts.
 import { AlertWorkflow } from '../../domain/AlertWorkflow.js'
 import type {
   AlertCategory,
@@ -11,7 +9,6 @@ import type {
   Severity,
 } from '../../domain/enums.js'
 
-/** Relations the summary needs: always the same ones, so no query forgets one. */
 export const alertSummaryInclude = {
   player: { select: { externalId: true, riskScore: true } },
   assignedTo: { select: { name: true } },

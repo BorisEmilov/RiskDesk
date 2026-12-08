@@ -1,10 +1,3 @@
-// What it is: sending real-time events to the dashboard ("alert:created", "alert:updated").
-// Connection: AlertService calls the notifier; the frontend listens with socket.io-client.
-//
-// There are two implementations because alerts can be born in two places:
-//  - SocketIoNotifier: inside the API process (it has the Socket.IO server).
-//  - RedisEmitterNotifier: inside a separate worker (it has no server). It publishes to Redis and
-//    the API's Redis adapter delivers it to the connected browsers.
 import type { Emitter } from '@socket.io/redis-emitter'
 import type { Server } from 'socket.io'
 import type { Logger } from '../infrastructure/logger.js'
@@ -39,19 +32,15 @@ abstract class RoomNotifier implements RealtimeNotifier {
 
   private send(operatorId: string, event: string, payload: unknown) {
     try {
-      // Only users of the same operator (room "operator:<id>") receive the event
       this.target().to(operatorRoom(operatorId)).emit(event, payload)
     } catch (err) {
-      // A real-time failure must never break the business operation that was already saved
+      // Best effort: the change is already committed
       this.logger.warn({ err }, 'Could not send the real-time event')
     }
   }
 }
 
-/**
- * The container creates the services before knowing where they run (API or worker). This notifier
- * delegates to the real implementation, which server.ts or worker.ts plug in with use() at startup.
- */
+/** Lets the container be built before server.ts or worker.ts plugs in the real notifier. */
 export class DelegatingNotifier implements RealtimeNotifier {
   private target: RealtimeNotifier | null = null
 

@@ -1,7 +1,3 @@
-// What it is: the 10 rule detectors (fraud, AML, compliance and responsible gambling).
-// Connection: RULE_DETECTORS registers them; DetectionEngine runs them and AlertService turns each
-// Finding into an alert. Adding a detector = writing a class and adding it to the array
-// (open/closed principle: the engine does not change).
 import type { EventType } from '../domain/enums.js'
 import {
   type DetectionContext,
@@ -96,7 +92,7 @@ export class AccountTakeoverDetector implements Detector {
 
   async evaluate(ctx: DetectionContext, cfg: DetectorConfig): Promise<Finding | null> {
     const { player: p, event: ev } = ctx
-    // The engine updates lastLoginCountry AFTER the detectors: here we see the previous login
+    // lastLoginCountry still holds the previous login at this point
     if (!ev.country || !p.lastLoginCountry || !p.lastLoginAt) return null
     if (ev.country.toUpperCase() === p.lastLoginCountry.toUpperCase()) return null
     const minutes = Math.round((ctx.now.getTime() - p.lastLoginAt.getTime()) / 60_000)
@@ -234,7 +230,6 @@ export class LossChasingDetector implements Detector {
   }
 }
 
-/** Registry of the rule detectors. They are stateless classes: one instance for the whole process. */
 export const RULE_DETECTORS: readonly Detector[] = [
   new MultiAccountDetector(),
   new BonusAbuseDetector(),

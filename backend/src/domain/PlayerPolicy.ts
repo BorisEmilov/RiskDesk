@@ -1,7 +1,3 @@
-// What it is: the player's business rules. Computes the new state after an action and decides what
-// they can do (play, withdraw, receive bonuses). Pure logic, no database: easy to test.
-// Connection: PlayerService uses it to apply actions; IngestionController for the status the
-// casino queries; the domain tests cover it.
 import type { KycStatus, PlayerAction, PlayerStatus } from './enums.js'
 import { DomainError } from './errors.js'
 
@@ -25,11 +21,9 @@ export class PlayerPolicy {
     return p.status === 'Active' && !p.bonusesBlocked
   }
 
-  /** Returns the resulting state (does not modify the original) or throws DomainError. */
   static apply(current: PlayerState, action: PlayerAction): PlayerState {
     if (current.status === 'Closed') throw new DomainError('The account is closed: no further actions allowed.')
 
-    // We copy ONLY the four state fields (current may be a full database row)
     const next: PlayerState = {
       status: current.status,
       kycStatus: current.kycStatus,
@@ -76,7 +70,7 @@ export class PlayerPolicy {
         next.withdrawalsFrozen = true
         break
       default: {
-        // If someone adds an action to PLAYER_ACTIONS and forgets to handle it here, TypeScript warns
+        // Exhaustiveness check
         const unknownAction: never = action
         throw new DomainError(`Unknown action: ${String(unknownAction)}`)
       }

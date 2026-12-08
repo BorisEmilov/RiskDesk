@@ -1,7 +1,3 @@
-// What it is: generation of the casino's API keys and their resolution with a Redis cache.
-// Connection: AuthMiddleware.requireApiKey uses it on every casino request; SettingsController
-// rotates it; AuthService generates the first one when registering an operator.
-// We only store the SHA-256 hash of the key: whoever reads the database cannot use it.
 import { createHash, randomBytes } from 'node:crypto'
 import type { Redis } from 'ioredis'
 import type { Database } from '../../infrastructure/database.js'
@@ -29,7 +25,6 @@ export class ApiKeyService {
     return key.slice(0, 12)
   }
 
-  /** Returns the id of the operator that owns the key, or null if it does not exist. */
   async resolve(apiKey: string): Promise<string | null> {
     const hash = ApiKeyService.hash(apiKey)
     try {
@@ -50,7 +45,6 @@ export class ApiKeyService {
     return op.id
   }
 
-  /** After rotating, the old key stops working immediately (we don't wait for the cache to expire). */
   async invalidate(hash: string | null) {
     if (!hash) return
     try {

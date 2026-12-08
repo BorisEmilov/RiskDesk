@@ -1,8 +1,3 @@
-// What it is: the casino API contract and the ingestion service.
-// Connection: IngestionController -> IngestionService -> (PostgreSQL + EventQueue) -> EventProcessor.
-//
-// Ingestion is fast on purpose: it validates, guarantees idempotency (eventId unique per operator),
-// creates the player if new, stores the event and responds 202. The analysis comes later.
 import { z } from 'zod'
 import { emailField } from '../../common/validation.js'
 import { EVENT_TYPES, type EventType } from '../../domain/enums.js'
@@ -19,7 +14,7 @@ const country = z
 export const IngestEventSchema = z.object({
   eventId: z.string().trim().min(1).max(100),
   playerId: z.string().trim().min(1).max(100),
-  type: z.enum(EVENT_TYPES), // required: no silent default value
+  type: z.enum(EVENT_TYPES),
   amount: z.number().positive().max(100_000_000).optional(),
   currency: z
     .string()
@@ -61,8 +56,7 @@ export class IngestionService {
     if (MONEY_EVENTS.includes(input.type) && !input.amount)
       throw new DomainError(`${input.type} events require an amount greater than zero.`)
 
-    // Two attempts: if another request creates the same player (or event) at the same time, the second
-    // attempt finds what the other one stored instead of failing
+    // Retry once: a concurrent request may have created the same player or event
     for (let attempt = 0; ; attempt++) {
       try {
         const result = await this.tryIngest(operatorId, input)

@@ -1,12 +1,3 @@
-// What it is: the heart of the alert desk. Creates alerts (from the detectors) and runs
-// every analyst operation: assign, change status, comment and bulk actions.
-// Connection: DetectionEngine calls raise(); AlertsController calls the rest.
-//
-// Every operation follows the same pattern:
-//  1. Load the alert filtering by operator (another client's alert is never touched).
-//  2. Validate business permissions (only an Admin closes escalated alerts).
-//  3. In a transaction: apply the domain rule, recompute the player's risk and audit.
-//  4. After COMMIT: notify in real time (never before: it could be rolled back).
 import type { Prisma } from '@prisma/client'
 import { Actor, type AuthUser, isAdmin } from '../../common/identity.js'
 import type { Finding } from '../../detection/DetectionContext.js'
@@ -51,8 +42,6 @@ export class AlertService {
     private readonly cooldown: CooldownService,
     private readonly logger: Logger,
   ) {}
-
-  // ---------------- Creation from the detectors ----------------
 
   async raise(
     player: { id: string; operatorId: string; externalId: string },
@@ -102,8 +91,6 @@ export class AlertService {
     return summary
   }
 
-  // ---------------- Analyst operations ----------------
-
   async assign(user: AuthUser, alertId: string, assigneeId: string | null): Promise<AlertSummaryDto> {
     const alert = await this.load(user.operatorId, alertId)
     if (!isAdmin(user) && assigneeId !== null && assigneeId !== user.id)
@@ -147,7 +134,7 @@ export class AlertService {
 
     await this.db.inTransaction(async (tx) => {
       await this.updateVersioned(tx, alert, change)
-      await this.recomputeRisk(tx, alert.playerId) // a false positive stops adding risk immediately
+      await this.recomputeRisk(tx, alert.playerId)
       const message =
         `${alert.status} -> ${change.status}` +
         (change.status === 'Closed' ? ` (${change.resolution})` : '') +
@@ -166,7 +153,6 @@ export class AlertService {
 
   async comment(user: AuthUser, alertId: string, text: string): Promise<AlertSummaryDto> {
     const alert = await this.load(user.operatorId, alertId)
-    // Comments are audit entries: an alert's history is its audited timeline
     await this.db.inTransaction((tx) =>
       this.audit.append(tx, {
         operatorId: user.operatorId,
@@ -183,7 +169,6 @@ export class AlertService {
   async bulk(user: AuthUser, input: BulkInput): Promise<BulkResult> {
     let succeeded = 0
     const errors: string[] = []
-    // Each alert in its own transaction: one failure doesn't block the rest
     for (const id of new Set(input.alertIds)) {
       try {
         if (input.action === 'AssignToMe') await this.assign(user, id, user.id)
@@ -197,16 +182,13 @@ export class AlertService {
           })
         succeeded++
       } catch (err) {
-        if (!(err instanceof AppError)) throw err // unexpected errors do propagate (500)
+        if (!(err instanceof AppError)) throw err
         errors.push(`${id.slice(0, 8)}: ${err.message}`)
       }
     }
     return { succeeded, failed: errors.length, errors }
   }
 
-  // ---------------- Utilidades ----------------
-
-  /** Risk 0-100: sum of the points of the 90-day alerts that are not false positives. */
   async recomputeRisk(tx: Tx, playerId: string) {
     const since = new Date(Date.now() - RISK_WINDOW_DAYS * 24 * 3_600_000)
     const agg = await tx.alert.aggregate({
@@ -228,7 +210,6 @@ export class AlertService {
     return AlertMapper.toSummary(alert)
   }
 
-  /** Re-reads the alert (with the player's risk already recomputed) and notifies the team. */
   async notifyUpdated(operatorId: string, alertId: string): Promise<AlertSummaryDto> {
     const dto = await this.summary(operatorId, alertId)
     this.notifier.alertUpdated(operatorId, dto)
@@ -244,10 +225,7 @@ export class AlertService {
     return alert
   }
 
-  /**
-   * Optimistic concurrency: only updates if nobody has changed the alert since we read it.
-   * If two analysts act at the same time, the second gets 409 instead of overwriting the first.
-   */
+  /** Optimistic concurrency: a concurrent change makes this fail with 409. */
   private async updateVersioned(
     tx: Tx,
     alert: { id: string; version: number },

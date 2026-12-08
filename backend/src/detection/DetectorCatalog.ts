@@ -1,7 +1,3 @@
-// What it is: the definition of the 10 rule detectors and their default parameters.
-// Connection: AuthService and the seed create each operator's initial configuration from here;
-// DetectorsController returns it to the dashboard (which renders the form without knowing the detectors);
-// DetectorConfig uses it as the default value of each parameter.
 import type { AlertCategory, DetectorType, Severity } from '../domain/enums.js'
 
 export interface ParameterDefinition {

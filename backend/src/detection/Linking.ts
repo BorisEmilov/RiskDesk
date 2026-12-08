@@ -1,9 +1,3 @@
-// What it is: extraction and storage of identifiers, and lookup of linked accounts.
-// Connection: DetectionEngine calls track() on every event; PrismaDetectionData and PlayerService
-// use findLinked() (multi-account/bonus detectors and the 360 view graph).
-//
-// Two players that share an identifier (device, payment method, email or IP) become
-// linked: they are an edge of a graph whose nodes are accounts.
 import type { Db } from '../infrastructure/database.js'
 import type { EventSnapshot, IdentifierKey, LinkedPlayer, PlayerSnapshot } from './DetectionContext.js'
 
@@ -22,7 +16,6 @@ export class IdentifierTracker {
     return keys
   }
 
-  /** Stores (or refreshes) the event's identifiers: upsert on (player, type, value). */
   static async track(db: Db, ev: EventSnapshot, player: PlayerSnapshot): Promise<void> {
     for (const key of IdentifierTracker.extract(ev, player)) {
       await db.playerIdentifier.upsert({
@@ -40,7 +33,6 @@ export class IdentifierTracker {
     }
   }
 
-  /** Other accounts of the operator that share any of the given identifiers. */
   static async findLinked(
     db: Db,
     operatorId: string,
@@ -50,13 +42,11 @@ export class IdentifierTracker {
     if (keys.length === 0) return []
     const values = [...new Set(keys.map((k) => k.value))]
 
-    // Uses the (operatorId, value) index. A JOIN brings the other player's externalId.
     const rows = await db.playerIdentifier.findMany({
       where: { operatorId, playerId: { not: playerId }, value: { in: values } },
       select: { playerId: true, type: true, value: true, player: { select: { externalId: true } } },
     })
 
-    // The type must match too (the value "abc" as an IP is not the same data as "abc" as a device)
     const wanted = new Set(keys.map((k) => `${k.type}|${k.value}`))
     const grouped = new Map<string, LinkedPlayer>()
     for (const r of rows) {

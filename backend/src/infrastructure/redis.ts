@@ -1,11 +1,7 @@
-// What it is: the Redis connections (ioredis). Redis is used for four things: API key cache,
-// atomic alert cooldown, BullMQ queues and the Socket.IO adapter between instances.
-// Connection: container.ts creates one instance and shares it.
 import { Redis } from 'ioredis'
 import type { Logger } from './logger.js'
 
 export class RedisConnections {
-  /** General-purpose connection (cache, cooldown). Fails fast if Redis doesn't respond. */
   readonly main: Redis
 
   constructor(
@@ -16,10 +12,7 @@ export class RedisConnections {
     this.main.on('error', (err: Error) => logger.warn({ err: err.message }, 'Redis unavailable'))
   }
 
-  /**
-   * New connection for BullMQ or Socket.IO. BullMQ requires maxRetriesPerRequest: null because its
-   * blocking commands must wait indefinitely for Redis to come back.
-   */
+  // BullMQ needs maxRetriesPerRequest: null for its blocking commands
   create(): Redis {
     return new Redis(this.url, { maxRetriesPerRequest: null })
   }

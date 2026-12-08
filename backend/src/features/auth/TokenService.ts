@@ -1,6 +1,3 @@
-// What it is: issuing and validating the dashboard JWTs and generating refresh tokens.
-// Connection: AuthService issues tokens; AuthMiddleware and RealtimeGateway validate them.
-// The JWT carries: sub (user), op (operator), name, email and role.
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import jwt from 'jsonwebtoken'
 import { z } from 'zod'
@@ -43,12 +40,11 @@ export class TokenService {
     return { token, expiresAt }
   }
 
-  /** Validates signature, issuer, audience and expiry. Returns the identity or throws 401. */
   verifyAccessToken(token: string): AuthUser {
     let payload: unknown
     try {
       payload = jwt.verify(token, this.options.signingKey, {
-        algorithms: ['HS256'], // pinning the algorithm prevents "alg: none" or algorithm confusion attacks
+        algorithms: ['HS256'], // pinned to prevent algorithm confusion
         issuer: this.options.issuer,
         audience: this.options.audience,
         clockTolerance: 30,
@@ -66,7 +62,6 @@ export class TokenService {
     return randomBytes(64).toString('base64url')
   }
 
-  /** We only store the hash in the database: if the table leaks, the tokens are useless. */
   hashToken(token: string): string {
     return createHash('sha256').update(token, 'utf8').digest('hex')
   }

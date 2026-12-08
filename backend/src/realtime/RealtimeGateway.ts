@@ -1,7 +1,3 @@
-// What it is: the dashboard Socket.IO server. It authenticates each connection with the JWT and puts it
-// in its operator's room. With the Redis adapter, an event emitted in any instance (or from
-// a worker with RedisEmitterNotifier) reaches every connected browser.
-// Connection: server.ts creates it on top of the HTTP server; the frontend connects at /socket.io.
 import type { Server as HttpServer } from 'node:http'
 import { createAdapter } from '@socket.io/redis-adapter'
 import { Server } from 'socket.io'
@@ -27,7 +23,7 @@ export class RealtimeGateway {
       adapter: createAdapter(redis.create(), redis.create()),
     })
 
-    // Connection middleware: the client sends the token in "auth" (not in the URL, which ends up in logs)
+    // Token goes in `auth`, not the URL, so it never ends up in access logs
     this.io.use((socket, next) => {
       try {
         const token: unknown = socket.handshake.auth?.token

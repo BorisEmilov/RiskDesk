@@ -1,5 +1,3 @@
-// What it is: paginated query of the audit log and verification of its integrity.
-// Connection: AuditService (verification); the frontend uses it on the Audit page.
 import { type Request, type Response, Router } from 'express'
 import { z } from 'zod'
 import { currentOperatorId } from '../../common/identity.js'

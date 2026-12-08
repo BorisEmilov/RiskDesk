@@ -1,9 +1,3 @@
-// What it is: the common contract of the detectors and the data they receive.
-// Connection: DetectionEngine builds the context and iterates over the registered detectors.
-//
-// Design key: detectors do NOT talk to Prisma. They request data through the DetectionData
-// interface. In production it is implemented by PrismaDetectionData; in tests, by an in-memory
-// version. That way every detector is tested in milliseconds without a database.
 import type {
   DetectorType,
   EventType,
@@ -50,7 +44,6 @@ export interface IdentifierKey {
 export interface LinkedPlayer {
   playerId: string
   externalId: string
-  /** "Device: dev-1", "PaymentMethod: card-9"... */
   shared: string[]
 }
 
@@ -61,7 +54,7 @@ export interface WatchlistCandidate {
   source: string
 }
 
-/** Queries the detectors need. Windows are [since, moment of the event]. */
+/** Time windows end at the event timestamp. */
 export interface DetectionData {
   countEvents(type: EventType, since: Date): Promise<number>
   sumAmount(type: EventType, since: Date): Promise<number>
@@ -76,16 +69,14 @@ export interface DetectionData {
 
 export interface DetectionContext {
   event: EventSnapshot
-  /** Player state BEFORE this event (the engine updates it after the detectors run). */
+  /** State before this event; the engine updates it after detection. */
   player: PlayerSnapshot
-  /** Reference time: the time of the event. Allows reprocessing old events consistently. */
   now: Date
   data: DetectionData
 }
 
 export interface Finding {
   title: string
-  /** What the analyst will see as proof: amounts, linked accounts, matches... */
   evidence: Record<string, unknown>
 }
 

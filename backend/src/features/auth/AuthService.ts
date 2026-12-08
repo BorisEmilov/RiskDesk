@@ -1,6 +1,3 @@
-// What it is: operator registration, login, refresh with rotation (and reuse detection) and logout.
-// Connection: AuthController. On registration it creates in ONE transaction: operator + API key +
-// Admin user + the default configuration of every detector.
 import { z } from 'zod'
 import type { AuthUser } from '../../common/identity.js'
 import { emailField } from '../../common/validation.js'
@@ -40,7 +37,6 @@ export interface AuthResponse {
   user: UserDto
 }
 
-/** What the service returns: the JSON response + the refresh token, which goes in a cookie. */
 export interface AuthResult {
   response: AuthResponse
   refreshToken: string
@@ -57,7 +53,7 @@ interface UserWithOperator {
 }
 
 export class AuthService {
-  // Grace period for near-simultaneous refreshes (two tabs): that's not theft
+  // Grace period for near-simultaneous refreshes (e.g. two tabs)
   private static readonly REUSE_GRACE_MS = 30_000
 
   constructor(
@@ -68,7 +64,6 @@ export class AuthService {
     private readonly logger: Logger,
   ) {}
 
-  /** Creates the casino, its first Admin and an API key that is returned only ONCE. */
   async register(input: RegisterInput): Promise<AuthResult & { apiKey: string }> {
     const passwordHash = await this.passwords.hash(input.password)
     const apiKey = ApiKeyService.generate()
@@ -120,8 +115,7 @@ export class AuthService {
     if (!stored) return null
 
     if (stored.revokedAt) {
-      // Reuse of an already rotated token outside the grace period: possible theft.
-      // We close ALL of the user's sessions.
+      // Reuse outside the grace period: assume theft and revoke every session
       if (Date.now() - stored.revokedAt.getTime() > AuthService.REUSE_GRACE_MS) {
         this.logger.warn(
           { userId: stored.userId },
@@ -134,8 +128,7 @@ export class AuthService {
     if (stored.expiresAt.getTime() <= Date.now() || !stored.user.isActive) return null
 
     return this.db.inTransaction(async (tx) => {
-      // Conditional revocation: if two requests refresh at once with the same token,
-      // only one succeeds (the other sees count = 0). So there are never two valid successors.
+      // Conditional revoke: with concurrent refreshes only one request wins
       const revoked = await tx.refreshToken.updateMany({
         where: { id: stored.id, revokedAt: null },
         data: { revokedAt: new Date() },

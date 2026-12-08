@@ -1,10 +1,3 @@
-// What it is: the event queue consumer and the sweep of pending events.
-// Connection: reads the "casino-events" queue (BullMQ) and calls DetectionEngine.process() for each event.
-//
-// concurrency: 1 -> events are analyzed one by one and in order, which avoids race
-// conditions between events of the same player (two simultaneous deposits don't "see" each other half-done).
-// Every 30 s the sweep looks for events that have been unprocessed for more than 20 s (for example, because Redis
-// went down while enqueuing or the API restarted) and enqueues them again.
 import { Worker } from 'bullmq'
 import type { Redis } from 'ioredis'
 import type { DetectionEngine } from '../../detection/DetectionEngine.js'
@@ -36,7 +29,7 @@ export class EventProcessor {
       ),
     )
 
-    void this.sweep() // initial sweep: recovers whatever was left pending before startup
+    void this.sweep()
     this.sweepTimer = setInterval(() => void this.sweep(), 30_000)
     this.logger.info('Event processor running')
   }

@@ -1,14 +1,3 @@
-// What it is: orchestrates the analysis of an event: identifiers -> detectors -> alerts -> state.
-// Connection: EventProcessor invokes it for every job in the queue; it uses IdentifierTracker,
-// DetectorSettingsProvider, the rule detectors and AlertService.
-//
-// Order matters:
-//  1. Identifiers are stored (so that the link queries can see them).
-//  2. Detectors run with the player's PREVIOUS state (account takeover needs the country of the
-//     previous login). A failing detector does not prevent the others from running.
-//  3. Alerts are created. If this fails, the event is NOT marked as processed: BullMQ retries
-//     and the cooldown prevents duplicating the alerts that were already created.
-//  4. The player's state is updated and the event is marked as processed (in a transaction).
 import type { AlertService } from '../features/alerts/AlertService.js'
 import type { Database } from '../infrastructure/database.js'
 import type { Logger } from '../infrastructure/logger.js'
@@ -31,7 +20,7 @@ export class DetectionEngine {
       where: { id: eventId, processedAt: null },
       include: { player: true },
     })
-    if (!row) return // already processed (or does not exist): enqueuing twice is harmless
+    if (!row) return
 
     const event = toEventSnapshot(row)
     const p = row.player

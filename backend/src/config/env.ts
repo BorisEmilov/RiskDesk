@@ -1,14 +1,11 @@
-// What it is: the application configuration read from environment variables and validated with zod.
-// Connection: container.ts loads it once at startup and hands it to the services that need it.
-// If something required is missing (or invalid), the process does not start and says exactly what failed.
 import { z } from 'zod'
 
 const bool = z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1')
 
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-  PORT: z.coerce.number().int().positive().default(5080),
-  CORS_ORIGIN: z.string().default('http://localhost:5173'),
+  PORT: z.coerce.number().int().positive().default(5280),
+  CORS_ORIGIN: z.string().default('http://localhost:5273'),
   RUN_WORKERS: bool.default(true),
   SEED_DEMO: bool.default(false),
 
@@ -26,12 +23,24 @@ const EnvSchema = z.object({
   SEED_ANALYST_EMAIL: z.string().default('analista@riskdesk.dev'),
   SEED_ANALYST_PASSWORD: z.string().default('Analista1234!'),
   SEED_API_KEY: z.string().default('rd_sk_demo000000000000000000000000000000000000000000'),
+
+  AI_ENABLED: bool.default(false),
+  AI_BASE_URL: z.string().url().default('https://api.groq.com/openai/v1'),
+  AI_API_KEY: z.string().default(''),
+  AI_MODEL: z.string().default('openai/gpt-oss-120b'),
+  AI_EFFORT: z.enum(['low', 'medium', 'high']).default('low'),
+  AI_TRIAGES_PER_MINUTE: z.coerce.number().int().min(1).max(60).default(1),
+  AI_EMBEDDING_MODEL: z.string().default('Xenova/all-MiniLM-L6-v2'),
+  AI_SIMILAR_CASES: z.coerce.number().int().min(0).max(20).default(3),
+  AI_KNOWLEDGE_CHUNKS: z.coerce.number().int().min(0).max(20).default(3),
+  AI_PSEUDONYM_SALT: z.string().min(16).default('change-me-to-a-long-random-string'),
+  MCP_OPERATOR_ID: z.string().optional(),
 })
 
 export type Env = z.infer<typeof EnvSchema>
 
 export class AppConfig {
-  private constructor(readonly env: Env) {}
+  private constructor(readonly env: Env) { }
 
   static load(source: NodeJS.ProcessEnv = process.env): AppConfig {
     const result = EnvSchema.safeParse(source)
@@ -46,3 +55,4 @@ export class AppConfig {
     return this.env.NODE_ENV === 'production'
   }
 }
+

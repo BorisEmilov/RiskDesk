@@ -1,25 +1,20 @@
-// What it is: name normalization and similarity (Levenshtein distance) for sanctions screening.
-// Connection: SanctionsScreeningDetector, WatchlistController and the seed. Pure, tested logic.
 export class NameMatcher {
-  /** "Pérez, Juana" and "juana perez" become equal: no accents or symbols, lowercase and sorted. */
   static normalize(name: string): string {
     return name
-      .normalize('NFD') // splits "é" into "e" + accent mark
-      .replace(/\p{Mn}/gu, '') // removes the diacritical marks (Unicode category "Mn")
+      .normalize('NFD')
+      .replace(/\p{Mn}/gu, '')
       .toLowerCase()
-      .split(/[^\p{L}\p{N}]+/u) // anything that is not a letter or digit separates words
+      .split(/[^\p{L}\p{N}]+/u)
       .filter((w) => w.length > 0)
-      .sort() // sorted by character code (ordinal), the same on any machine
+      .sort() // ordinal sort: same result on any locale
       .join(' ')
   }
 
-  /** Similarity between 0 and 1 of two ALREADY normalized names. */
   static similarity(a: string, b: string): number {
     if (a.length === 0 && b.length === 0) return 1
     return 1 - NameMatcher.levenshtein(a, b) / Math.max(a.length, b.length)
   }
 
-  /** Edit distance with dynamic programming using only two rows (O(n) memory). */
   static levenshtein(a: string, b: string): number {
     let previous = Array.from({ length: b.length + 1 }, (_, j) => j)
     let current = new Array<number>(b.length + 1).fill(0)

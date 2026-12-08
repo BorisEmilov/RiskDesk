@@ -1,6 +1,3 @@
-// What it is: the state machine of an alert and its SLA.
-// Connection: AlertService checks it before changing an alert; the frontend mirrors the
-// transitions (NEXT_STATUSES) to show only the allowed buttons.
 import type { AlertResolution, AlertStatus, Severity } from './enums.js'
 import { DomainError } from './errors.js'
 
@@ -20,7 +17,6 @@ export class AlertWorkflow {
     Closed: ['Open'],
   }
 
-  /** Deadline to resolve the alert according to its severity. */
   static slaMs(severity: Severity): number {
     switch (severity) {
       case 'Critical':
@@ -46,7 +42,6 @@ export class AlertWorkflow {
     if (status === 'Closed') throw new DomainError('A closed alert cannot be assigned.')
   }
 
-  /** Validates the transition and returns the fields that change. */
   static changeStatus(
     current: AlertStatus,
     next: AlertStatus,

@@ -1,8 +1,3 @@
-// What it is: the authentication and authorization middlewares.
-// - requireUser: dashboard JWT in "Authorization: Bearer ...".
-// - requireRole('Admin'): additionally requires a role.
-// - requireApiKey: X-Api-Key header from the casino's backend.
-// Connection: app.ts and each controller's routers apply them to their routes.
 import type { NextFunction, Request, RequestHandler, Response } from 'express'
 import type { UserRole } from '../domain/enums.js'
 import { ForbiddenError, UnauthorizedError } from '../domain/errors.js'

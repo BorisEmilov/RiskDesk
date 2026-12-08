@@ -1,6 +1,3 @@
-// What it is: the alert desk API: filtered list, detail, assign, statuses, comments,
-// bulk actions and CSV export.
-// Connection: delegates changes to AlertService; reads query Prisma directly.
 import type { Prisma } from '@prisma/client'
 import { type Request, type Response, Router } from 'express'
 import { z } from 'zod'
@@ -57,7 +54,7 @@ export class AlertsController {
   router(): Router {
     const r = Router()
     r.get('/', this.list)
-    r.get('/export', this.exportCsv) // before '/:id' so that "export" is not taken as an id
+    r.get('/export', this.exportCsv) // must be registered before '/:id'
     r.post('/bulk', this.bulk)
     r.get('/:id', this.get)
     r.post('/:id/assign', this.assign)
@@ -74,7 +71,6 @@ export class AlertsController {
       this.db.client.alert.findMany({
         where,
         include: alertSummaryInclude,
-        // Most severe and urgent first (severity is an ordered ENUM in PostgreSQL)
         orderBy: [{ severity: 'desc' }, { dueAt: 'asc' }],
         skip: (q.page - 1) * q.pageSize,
         take: q.pageSize,
@@ -140,7 +136,7 @@ export class AlertsController {
     res.json(await this.alerts.bulk(currentUser(req), parse(BulkBody, req.body)))
   }
 
-  /** CSV with UTF-8 BOM (so Excel displays accents correctly) and ";" as separator. */
+  // BOM so Excel opens it as UTF-8
   exportCsv = async (req: Request, res: Response) => {
     const q = parse(AlertQuery, req.query)
     const rows = await this.db.client.alert.findMany({
@@ -151,7 +147,7 @@ export class AlertsController {
     })
     const csv = (v: unknown) => {
       let s = v === null || v === undefined ? '' : String(v)
-      // Prevents "CSV injection": Excel would run text starting with = + - @ as a formula
+      // Prevent CSV formula injection
       if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
       return `"${s.replaceAll('"', '""')}"`
     }

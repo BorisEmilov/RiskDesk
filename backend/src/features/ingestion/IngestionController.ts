@@ -1,7 +1,3 @@
-// What it is: the public API integrated by the casino's backend (authenticated with X-Api-Key).
-// - POST /api/v1/events: sends an event (registration, login, deposit, withdrawal, bet, win, bonus).
-// - GET /api/v1/players/:externalId/status: decision API. Before paying a withdrawal or granting a
-//   bonus, the casino asks whether the player can. That way the analyst's actions have a real effect.
 import { type Request, type Response, Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
@@ -22,7 +18,7 @@ export class IngestionController {
   ) {}
 
   router(): Router {
-    // 6,000 requests per minute per API key (not per IP: the casino calls from few servers)
+    // Per API key, not per IP: a casino calls from a few servers
     const limiter = rateLimit({
       windowMs: 60_000,
       limit: 6_000,
