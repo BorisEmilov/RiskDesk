@@ -28,7 +28,8 @@ The casino sends its player events (registrations, logins, deposits, withdrawals
 - **Hash-chained audit log**: each entry includes the hash of the previous one, and the chain can be verified at any time.
 - **Real time**: new and updated alerts are pushed to the dashboard over Socket.IO.
 - **Multi-tenant**: every query is scoped to the casino (operator).
-- **AI-assisted triage** (work in progress): retrieves similar past cases with pgvector and gives the analyst a recommendation from an LLM. Player data is pseudonymized first.
+- **AI-assisted triage** (optional, `AI_ENABLED=true`): every new alert is embedded locally, similar closed cases and procedure excerpts are retrieved with pgvector (RAG), and an LLM (Groq by default) returns a structured recommendation. Player data is pseudonymized first and a human always decides.
+- **MCP server**: read-only, pseudonymized access to one operator's alerts for an MCP client (`npm run mcp`).
 
 ## Tech stack
 
@@ -162,6 +163,8 @@ This deposit is over the default 2,000 EUR threshold, so it raises a **Large tra
 | POST | `/api/alerts/bulk` | JWT | Bulk assign to me, escalate or close |
 | GET | `/api/audit` | JWT | Audit log |
 | GET | `/api/audit/verify` | JWT | Verify the integrity of the hash chain |
+| GET | `/api/ai/alerts/:id/analysis` | JWT | Latest AI analysis of an alert |
+| POST | `/api/ai/alerts/:id/analysis` | JWT | Queue a new AI analysis |
 
 Errors are returned as `application/problem+json` (RFC 9457).
 
@@ -176,6 +179,8 @@ Errors are returned as `application/problem+json` (RFC 9457).
 | `npm run db:migrate` | Create and apply a migration (development) |
 | `npm run db:deploy` | Apply pending migrations |
 | `npm run db:seed` | Create the demo data |
+| `npm run ai:index` | Index `knowledge/*.md` and the closed alerts into pgvector |
+| `npm run mcp` | Start the MCP server (stdio), needs `MCP_OPERATOR_ID` |
 
 ## Production notes
 

@@ -92,7 +92,6 @@ export class AccountTakeoverDetector implements Detector {
 
   async evaluate(ctx: DetectionContext, cfg: DetectorConfig): Promise<Finding | null> {
     const { player: p, event: ev } = ctx
-    // lastLoginCountry still holds the previous login at this point
     if (!ev.country || !p.lastLoginCountry || !p.lastLoginAt) return null
     if (ev.country.toUpperCase() === p.lastLoginCountry.toUpperCase()) return null
     const minutes = Math.round((ctx.now.getTime() - p.lastLoginAt.getTime()) / 60_000)

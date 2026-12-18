@@ -9,7 +9,6 @@ export function createApp(c: Container): Express {
   const app = express()
   const { controllers: ctl, authMiddleware: auth } = c
 
-  // Behind a reverse proxy: needed for per-IP rate limiting
   app.set('trust proxy', 1)
   app.disable('x-powered-by')
   app.use(helmet())
@@ -27,6 +26,7 @@ export function createApp(c: Container): Express {
   app.use('/api/v1', auth.requireApiKey, ctl.ingestion.router())
 
   app.use('/api/alerts', auth.requireUser, ctl.alerts.router())
+  app.use('/api/ai', auth.requireUser, ctl.ai.router())
   app.use('/api/audit', auth.requireUser, ctl.audit.router())
 
   app.use(c.errorHandler.notFound)

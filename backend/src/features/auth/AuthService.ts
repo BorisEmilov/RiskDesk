@@ -53,7 +53,6 @@ interface UserWithOperator {
 }
 
 export class AuthService {
-  // Grace period for near-simultaneous refreshes (e.g. two tabs)
   private static readonly REUSE_GRACE_MS = 30_000
 
   constructor(
@@ -115,7 +114,6 @@ export class AuthService {
     if (!stored) return null
 
     if (stored.revokedAt) {
-      // Reuse outside the grace period: assume theft and revoke every session
       if (Date.now() - stored.revokedAt.getTime() > AuthService.REUSE_GRACE_MS) {
         this.logger.warn(
           { userId: stored.userId },
@@ -128,7 +126,6 @@ export class AuthService {
     if (stored.expiresAt.getTime() <= Date.now() || !stored.user.isActive) return null
 
     return this.db.inTransaction(async (tx) => {
-      // Conditional revoke: with concurrent refreshes only one request wins
       const revoked = await tx.refreshToken.updateMany({
         where: { id: stored.id, revokedAt: null },
         data: { revokedAt: new Date() },

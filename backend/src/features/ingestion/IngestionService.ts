@@ -56,7 +56,6 @@ export class IngestionService {
     if (MONEY_EVENTS.includes(input.type) && !input.amount)
       throw new DomainError(`${input.type} events require an amount greater than zero.`)
 
-    // Retry once: a concurrent request may have created the same player or event
     for (let attempt = 0; ; attempt++) {
       try {
         const result = await this.tryIngest(operatorId, input)

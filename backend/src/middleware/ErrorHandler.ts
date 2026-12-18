@@ -17,7 +17,6 @@ export class ErrorHandler {
     this.send(res, { status: 404, title: 'Route not found', detail: `${req.method} ${req.path}` })
   }
 
-  // Express recognizes error middleware by its four parameters
   handle = (err: unknown, req: Request, res: Response, _next: NextFunction) => {
     this.send(res, this.toProblem(err, req))
   }

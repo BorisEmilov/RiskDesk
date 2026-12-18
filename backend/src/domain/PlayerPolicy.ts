@@ -70,7 +70,6 @@ export class PlayerPolicy {
         next.withdrawalsFrozen = true
         break
       default: {
-        // Exhaustiveness check
         const unknownAction: never = action
         throw new DomainError(`Unknown action: ${String(unknownAction)}`)
       }

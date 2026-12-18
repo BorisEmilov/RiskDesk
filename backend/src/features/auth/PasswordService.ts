@@ -9,7 +9,6 @@ export class PasswordService {
   }
 
   verify(password: string, hash: string | null | undefined): Promise<boolean> {
-    // Compare anyway so timing doesn't reveal whether the email exists
     return bcrypt.compare(password, hash ?? PasswordService.DUMMY_HASH).then((ok) => ok && !!hash)
   }
 }

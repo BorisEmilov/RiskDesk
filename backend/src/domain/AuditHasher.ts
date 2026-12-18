@@ -16,7 +16,6 @@ export interface HashableAuditEntry {
 
 export class AuditHasher {
   static compute(e: HashableAuditEntry): string {
-    // Millisecond precision, matching timestamp(3)
     const payload = [
       e.previousHash,
       e.operatorId,

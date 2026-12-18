@@ -90,7 +90,6 @@ export class PrismaDetectionData implements DetectionData {
     return IdentifierTracker.findLinked(this.db, this.operatorId, this.playerId, keys)
   }
 
-  // IP excluded: too often shared (public wifi, mobile carriers)
   async strongIdentifiers(): Promise<IdentifierKey[]> {
     const rows = await this.db.playerIdentifier.findMany({
       where: { playerId: this.playerId, type: { not: 'Ip' } },

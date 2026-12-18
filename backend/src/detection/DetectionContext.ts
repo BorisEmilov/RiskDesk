@@ -54,7 +54,6 @@ export interface WatchlistCandidate {
   source: string
 }
 
-/** Time windows end at the event timestamp. */
 export interface DetectionData {
   countEvents(type: EventType, since: Date): Promise<number>
   sumAmount(type: EventType, since: Date): Promise<number>
@@ -69,7 +68,6 @@ export interface DetectionData {
 
 export interface DetectionContext {
   event: EventSnapshot
-  /** State before this event; the engine updates it after detection. */
   player: PlayerSnapshot
   now: Date
   data: DetectionData

@@ -6,11 +6,11 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    port: 5173,
+    port: 5273,
+    strictPort: true,
     proxy: {
-      // API REST y WebSocket de Socket.IO hacia el backend
-      '/api': { target: 'http://localhost:5080', changeOrigin: true },
-      '/socket.io': { target: 'http://localhost:5080', ws: true, changeOrigin: true },
+      '/api': { target: 'http://localhost:5280', changeOrigin: true },
+      '/socket.io': { target: 'http://localhost:5280', ws: true, changeOrigin: true },
     },
   },
 })

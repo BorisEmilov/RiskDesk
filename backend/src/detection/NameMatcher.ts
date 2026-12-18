@@ -6,7 +6,7 @@ export class NameMatcher {
       .toLowerCase()
       .split(/[^\p{L}\p{N}]+/u)
       .filter((w) => w.length > 0)
-      .sort() // ordinal sort: same result on any locale
+      .sort()
       .join(' ')
   }
 

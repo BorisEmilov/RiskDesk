@@ -18,7 +18,6 @@ export class IngestionController {
   ) {}
 
   router(): Router {
-    // Per API key, not per IP: a casino calls from a few servers
     const limiter = rateLimit({
       windowMs: 60_000,
       limit: 6_000,

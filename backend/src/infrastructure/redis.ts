@@ -12,7 +12,6 @@ export class RedisConnections {
     this.main.on('error', (err: Error) => logger.warn({ err: err.message }, 'Redis unavailable'))
   }
 
-  // BullMQ needs maxRetriesPerRequest: null for its blocking commands
   create(): Redis {
     return new Redis(this.url, { maxRetriesPerRequest: null })
   }

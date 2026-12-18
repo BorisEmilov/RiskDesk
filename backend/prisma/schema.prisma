@@ -342,7 +342,6 @@ model AlertEmbedding {
   updatedAt DateTime @default(now()) @map("updated_at")
   alert Alert @relation(fields: [alertId], references: [id], onDelete: Cascade)
   @@index([operatorId])
-  // HNSW index (vector_cosine_ops) created in the migration SQL
   @@index([embedding], map: "alert_embeddings_hnsw")
   @@map("alert_embeddings")
 }
@@ -354,7 +353,6 @@ model KnowledgeChunk {
   content String @db.Text
   embedding Unsupported("vector(384)")
   @@unique([source, chunkIndex])
-  // HNSW index (vector_cosine_ops) created in the migration SQL
   @@index([embedding], map: "knowledge_chunks_hnsw")
   @@map("knowledge_chunks")
 }

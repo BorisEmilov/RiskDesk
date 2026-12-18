@@ -44,7 +44,6 @@ export class DetectorSettingsProvider {
     const hit = this.cache.get(operatorId)
     if (hit && hit.expires > Date.now()) return hit.value
 
-    // Cache the promise so concurrent calls share a single query
     const value = this.load(operatorId)
     this.cache.set(operatorId, { expires: Date.now() + DetectorSettingsProvider.TTL_MS, value })
     value.catch(() => this.cache.delete(operatorId))

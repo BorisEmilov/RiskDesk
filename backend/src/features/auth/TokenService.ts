@@ -44,7 +44,7 @@ export class TokenService {
     let payload: unknown
     try {
       payload = jwt.verify(token, this.options.signingKey, {
-        algorithms: ['HS256'], // pinned to prevent algorithm confusion
+        algorithms: ['HS256'],
         issuer: this.options.issuer,
         audience: this.options.audience,
         clockTolerance: 30,

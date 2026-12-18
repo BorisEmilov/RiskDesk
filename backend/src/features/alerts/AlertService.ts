@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client'
+import type { AiQueue } from '../../ai/AiQueue.js'
 import { Actor, type AuthUser, isAdmin } from '../../common/identity.js'
 import type { Finding } from '../../detection/DetectionContext.js'
 import type { DetectorConfig } from '../../detection/DetectorSettingsProvider.js'
@@ -41,6 +42,7 @@ export class AlertService {
     private readonly notifier: RealtimeNotifier,
     private readonly cooldown: CooldownService,
     private readonly logger: Logger,
+    private readonly ai: AiQueue | null = null,
   ) {}
 
   async raise(
@@ -88,6 +90,7 @@ export class AlertService {
     this.logger.info({ detector: def.type, player: player.externalId }, 'Alert created')
     const summary = await this.summary(player.operatorId, alertId)
     this.notifier.alertCreated(player.operatorId, summary)
+    void this.ai?.requestTriage(alertId)
     return summary
   }
 
@@ -148,6 +151,7 @@ export class AlertService {
         playerId: alert.playerId,
       })
     })
+    if (change.status === 'Closed') void this.ai?.requestIndex(alert.id)
     return this.notifyUpdated(user.operatorId, alert.id)
   }
 
@@ -225,7 +229,6 @@ export class AlertService {
     return alert
   }
 
-  /** Optimistic concurrency: a concurrent change makes this fail with 409. */
   private async updateVersioned(
     tx: Tx,
     alert: { id: string; version: number },

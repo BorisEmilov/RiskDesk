@@ -36,7 +36,6 @@ export class EventQueue {
 
   async enqueue(eventId: string): Promise<void> {
     try {
-      // Don't keep the casino waiting if Redis is down; the sweep re-enqueues the event
       await withTimeout(this.queue.add('process', { eventId }, { jobId: eventId }), 2_000)
     } catch (err) {
       this.logger.warn({ err, eventId }, 'Could not enqueue the event; the sweep will pick it up')

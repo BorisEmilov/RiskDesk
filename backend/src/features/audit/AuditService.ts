@@ -24,7 +24,6 @@ export class AuditService {
   constructor(private readonly db: Database) {}
 
   async append(tx: Tx, input: AuditInput): Promise<void> {
-    // Serializes appends per operator so the hash chain never forks; released on commit/rollback
     await tx.$queryRaw`
       SELECT 1 AS locked
       FROM (SELECT pg_advisory_xact_lock(hashtextextended(${input.operatorId}::text, 0))) AS l`

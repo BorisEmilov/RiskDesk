@@ -54,7 +54,7 @@ export class AlertsController {
   router(): Router {
     const r = Router()
     r.get('/', this.list)
-    r.get('/export', this.exportCsv) // must be registered before '/:id'
+    r.get('/export', this.exportCsv)
     r.post('/bulk', this.bulk)
     r.get('/:id', this.get)
     r.post('/:id/assign', this.assign)
@@ -136,7 +136,6 @@ export class AlertsController {
     res.json(await this.alerts.bulk(currentUser(req), parse(BulkBody, req.body)))
   }
 
-  // BOM so Excel opens it as UTF-8
   exportCsv = async (req: Request, res: Response) => {
     const q = parse(AlertQuery, req.query)
     const rows = await this.db.client.alert.findMany({
@@ -147,7 +146,6 @@ export class AlertsController {
     })
     const csv = (v: unknown) => {
       let s = v === null || v === undefined ? '' : String(v)
-      // Prevent CSV formula injection
       if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
       return `"${s.replaceAll('"', '""')}"`
     }

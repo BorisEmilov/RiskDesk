@@ -23,7 +23,6 @@ export class RealtimeGateway {
       adapter: createAdapter(redis.create(), redis.create()),
     })
 
-    // Token goes in `auth`, not the URL, so it never ends up in access logs
     this.io.use((socket, next) => {
       try {
         const token: unknown = socket.handshake.auth?.token

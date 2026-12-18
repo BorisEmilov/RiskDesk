@@ -15,7 +15,6 @@ export type EventType = (typeof EVENT_TYPES)[number]
 export const ALERT_CATEGORIES = ['Fraud', 'Aml', 'Compliance', 'ResponsibleGambling'] as const
 export type AlertCategory = (typeof ALERT_CATEGORIES)[number]
 
-/** Order matters: it matches the PostgreSQL enum. */
 export const SEVERITIES = ['Low', 'Medium', 'High', 'Critical'] as const
 export type Severity = (typeof SEVERITIES)[number]
 
@@ -76,6 +75,7 @@ export const AUDIT_KINDS = [
   'WatchlistChanged',
   'UserChanged',
   'ApiKeyRotated',
+  'AiAnalysisCompleted',
 ] as const
 export type AuditKind = (typeof AUDIT_KINDS)[number]
 

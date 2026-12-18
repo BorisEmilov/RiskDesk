@@ -7,7 +7,6 @@ import type { Env } from '../config/env.js'
 import type { Database } from '../infrastructure/database.js'
 import type { Logger } from '../infrastructure/logger.js'
 
-// Fictitious names
 const DEMO_WATCHLIST: { fullName: string; category: WatchlistCategory; source: string }[] = [
   { fullName: 'Viktor Ivanov Drago', category: 'Sanction', source: 'Demo sanctions list' },
   { fullName: 'Juana Corrupta Pérez', category: 'Pep', source: 'Demo PEP' },

@@ -34,13 +34,11 @@ abstract class RoomNotifier implements RealtimeNotifier {
     try {
       this.target().to(operatorRoom(operatorId)).emit(event, payload)
     } catch (err) {
-      // Best effort: the change is already committed
       this.logger.warn({ err }, 'Could not send the real-time event')
     }
   }
 }
 
-/** Lets the container be built before server.ts or worker.ts plugs in the real notifier. */
 export class DelegatingNotifier implements RealtimeNotifier {
   private target: RealtimeNotifier | null = null
 
